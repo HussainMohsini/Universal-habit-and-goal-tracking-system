@@ -111,6 +111,38 @@ export async function setActivityStatus(
   return updated;
 }
 
+/** Ensure the scheduled row exists for task+date, then set its status. */
+export async function markHabitDay(
+  planId: string,
+  taskId: string,
+  date: string,
+  status: ActivityStatus,
+): Promise<ActivityLog> {
+  await ensureOccurrences(planId, date, date);
+  let log = await db.activityLogs
+    .where("[taskId+date]")
+    .equals([taskId, date])
+    .first();
+
+  if (!log) {
+    // Schedule may not include this date — still allow an explicit check-in row.
+    const now = new Date().toISOString();
+    log = {
+      id: createId("log"),
+      planId,
+      taskId,
+      date,
+      status: "pending",
+      note: "",
+      completedAt: null,
+      updatedAt: now,
+    };
+    await db.activityLogs.add(log);
+  }
+
+  return setActivityStatus(log.id, status);
+}
+
 export async function setActivityNote(id: string, note: string): Promise<ActivityLog> {
   const existing = await db.activityLogs.get(id);
   if (!existing) throw new Error("Activity not found");

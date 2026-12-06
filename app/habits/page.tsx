@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { HabitCheckCard } from "@/components/HabitCheckCard";
 import { PageMotion, Stagger, StaggerItem } from "@/components/motion";
+import { ProgressRing } from "@/components/ProgressRing";
 import { EmptyState, Panel, SectionTitle } from "@/components/ui";
 import { useHabits } from "@/hooks/useHabits";
 
@@ -26,7 +27,7 @@ export default function HabitsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionTitle
           title="Habits"
-          subtitle={`Mark each habit every day · ${today}`}
+          subtitle={`Mark each habit · watch progress update live · ${today}`}
         />
         <Link
           href="/plans/new"
@@ -61,7 +62,7 @@ export default function HabitsPage() {
           </div>
         </div>
         <div className="border-t border-white/60 px-5 pb-5">
-          <div className="progress-track mt-1">
+          <div className="progress-track mt-1 h-3">
             <div
               className="progress-fill"
               style={{
@@ -72,18 +73,60 @@ export default function HabitsPage() {
             />
           </div>
           <p className="mt-2 text-xs text-muted">
-            Tap a habit to mark that day completed, or use Completed / Pending /
-            Skipped / Overdue. Pick any day in the grid to update it.
+            Use Completed / Pending / Skipped / Overdue on each habit. The % ring
+            and bars update as soon as you click.
           </p>
         </div>
       </Panel>
+
+      {!loading && items.length > 0 ? (
+        <Panel>
+          <h3 className="font-display text-lg text-ink">Progress by habit</h3>
+          <ul className="mt-3 space-y-3">
+            {items.map((habit) => (
+              <li
+                key={`summary-${habit.plan.id}:${habit.task.id}`}
+                className="flex items-center gap-3 rounded-2xl bg-white/70 px-3 py-2"
+              >
+                <ProgressRing
+                  percent={habit.progress.percent}
+                  color={habit.plan.color}
+                  size={48}
+                  stroke={5}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-ink">
+                    {habit.task.title}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {habit.progress.completed}/{habit.progress.total} done ·{" "}
+                    {habit.streak.current} day streak · {habit.progress.percent}%
+                  </p>
+                  <div className="progress-track mt-1.5">
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: `${habit.progress.percent}%`,
+                        background: `linear-gradient(90deg, ${habit.plan.color}, #06b6d4)`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <span className="rounded-full bg-slate-900/5 px-2.5 py-1 text-sm font-bold text-ink">
+                  {habit.progress.percent}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
 
       {loading ? (
         <p className="text-sm text-muted">Loading habits…</p>
       ) : items.length === 0 ? (
         <EmptyState
           title="No habits yet"
-          body="Create a plan with type Habit (or a daily schedule), add the habits as tasks, then check them off here every day."
+          body="Create a plan with type Habit (or a daily schedule), add each habit as a task, then mark Completed / Pending / Skipped / Overdue here."
           emojiTone="lime"
           action={
             <Link
