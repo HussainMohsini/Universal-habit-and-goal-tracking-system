@@ -1,0 +1,115 @@
+"use client";
+
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { CalendarDays, Home, Plus, Sparkles, SunMedium } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+const links = [
+  { href: "/", label: "Plans", icon: Home, tone: "from-teal-500 via-cyan-500 to-sky-500" },
+  {
+    href: "/today",
+    label: "Today",
+    icon: SunMedium,
+    tone: "from-orange-500 via-amber-400 to-rose-500",
+  },
+  {
+    href: "/calendar",
+    label: "Calendar",
+    icon: CalendarDays,
+    tone: "from-sky-500 via-indigo-500 to-fuchsia-500",
+  },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const hideChrome =
+    pathname.startsWith("/plans/new") || pathname.includes("/edit");
+
+  return (
+    <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-4 pb-28 pt-0 sm:px-6 lg:px-8">
+      <div className="color-ribbon -mx-4 mb-6 sm:-mx-6 lg:-mx-8" aria-hidden />
+
+      <div className="pointer-events-none absolute inset-x-0 top-6 -z-10 h-80 overflow-hidden">
+        <div className="orb orb-a" />
+        <div className="orb orb-b" />
+        <div className="orb orb-c" />
+      </div>
+
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4 pt-2">
+        <motion.div
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-white/90 via-cyan-50/90 to-orange-50/90 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-brand-deep ring-1 ring-cyan-200/60 backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5 text-accent-coral" />
+            Universal Tracker
+          </div>
+          <h1 className="mt-3 bg-gradient-to-r from-teal-700 via-sky-600 to-rose-500 bg-clip-text font-display text-3xl text-transparent sm:text-4xl">
+            Your plans, your pace
+          </h1>
+          <p className="mt-2 max-w-lg text-sm text-muted">
+            A bright, friendly space for habits, goals, and projects — clear
+            enough for everyone, colorful enough to feel good opening every day.
+          </p>
+        </motion.div>
+
+        {!hideChrome ? (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+          >
+            <Link
+              href="/plans/new"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-orange-500 via-rose-500 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-300/40 transition hover:brightness-105"
+            >
+              <Plus className="h-4 w-4" />
+              New plan
+            </Link>
+          </motion.div>
+        ) : null}
+      </header>
+
+      <main className="flex-1">{children}</main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 px-3 pb-3">
+        <div className="mx-auto flex max-w-md items-center justify-around rounded-2xl border border-white/80 bg-white/90 p-1.5 shadow-[0_16px_40px_-16px_rgba(15,23,42,0.4)] backdrop-blur-xl">
+          {links.map(({ href, label, icon: Icon, tone }) => {
+            const active =
+              href === "/"
+                ? pathname === "/"
+                : pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={cn(
+                  "relative flex flex-1 flex-col items-center gap-0.5 rounded-xl px-3 py-2 text-[11px] font-semibold transition",
+                  active ? "text-white" : "text-muted hover:text-ink",
+                )}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="nav-pill"
+                    className={cn(
+                      "absolute inset-0 rounded-xl bg-gradient-to-br nav-glow",
+                      tone,
+                    )}
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                ) : null}
+                <span className="relative z-10 flex flex-col items-center gap-0.5">
+                  <Icon className="h-5 w-5" />
+                  {label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

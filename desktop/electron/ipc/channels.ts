@@ -1,0 +1,28 @@
+export const IPC = {
+  getDbInfo: "tracker:getDbInfo",
+  listPlans: "tracker:listPlans",
+  getPlan: "tracker:getPlan",
+  createPlan: "tracker:createPlan",
+  updatePlan: "tracker:updatePlan",
+  setPlanStatus: "tracker:setPlanStatus",
+  deletePlan: "tracker:deletePlan",
+  listTasks: "tracker:listTasks",
+  createTask: "tracker:createTask",
+  updateTask: "tracker:updateTask",
+  deleteTask: "tracker:deleteTask",
+  listMilestones: "tracker:listMilestones",
+  createMilestone: "tracker:createMilestone",
+  updateMilestone: "tracker:updateMilestone",
+  deleteMilestone: "tracker:deleteMilestone",
+  ensureOccurrences: "tracker:ensureOccurrences",
+  listLogsForPlan: "tracker:listLogsForPlan",
+  setActivityStatus: "tracker:setActivityStatus",
+  setActivityNote: "tracker:setActivityNote",
+  planProgress: "tracker:planProgress",
+  listAllLogs: "tracker:listAllLogs",
+  listAllTasks: "tracker:listAllTasks",
+  exportBackup: "tracker:exportBackup",
+  importBackup: "tracker:importBackup",
+} as const;
+
+export type IpcChannel = (typeof IPC)[keyof typeof IPC];

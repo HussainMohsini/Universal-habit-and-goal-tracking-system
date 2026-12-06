@@ -1,0 +1,44 @@
+{
+  "name": "universal-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "desktop:dev": "npm --prefix desktop run dev",
+    "desktop:test": "npm --prefix desktop test",
+    "desktop:build": "npm --prefix desktop run build",
+    "test:all": "npm test && npm --prefix shared test && npm --prefix desktop test",
+    "dev:public": "npm run dev -- -H 0.0.0.0 -p 3000",
+    "tunnel": "cloudflared tunnel --url http://127.0.0.1:3000 --no-autoupdate"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "framer-motion": "^15.0.1",
+    "lucide-react": "^1.88.0",
+    "next": "15.5.29",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4.7.0",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.29",
+    "jsdom": "^29.1.1",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  }
+}
