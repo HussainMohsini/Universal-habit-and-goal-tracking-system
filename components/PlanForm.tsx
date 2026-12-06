@@ -305,8 +305,17 @@ export function PlanForm({ plan }: { plan?: Plan }) {
               className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none ring-brand focus:ring-2"
               value={firstTask}
               onChange={(e) => setFirstTask(e.target.value)}
-              placeholder="e.g. Write for 25 minutes"
+              placeholder={
+                type === "habit" || type === "routine"
+                  ? "e.g. Meditate 10 minutes (this becomes today’s check-in)"
+                  : "e.g. Write for 25 minutes"
+              }
             />
+            {(type === "habit" || type === "routine") && (
+              <p className="mt-2 text-xs text-muted">
+                Tip: each task is a habit you can mark daily on the Habits page.
+              </p>
+            )}
           </>
         ) : null}
       </div>

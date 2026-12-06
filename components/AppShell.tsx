@@ -3,15 +3,21 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Home, Plus, Sparkles, SunMedium } from "lucide-react";
+import {
+  CalendarDays,
+  Home,
+  Plus,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const links = [
   { href: "/", label: "Plans", icon: Home, tone: "from-teal-500 via-cyan-500 to-sky-500" },
   {
-    href: "/today",
-    label: "Today",
-    icon: SunMedium,
+    href: "/habits",
+    label: "Habits",
+    icon: Target,
     tone: "from-orange-500 via-amber-400 to-rose-500",
   },
   {
@@ -51,8 +57,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Your plans, your pace
           </h1>
           <p className="mt-2 max-w-lg text-sm text-muted">
-            A bright, friendly space for habits, goals, and projects — clear
-            enough for everyone, colorful enough to feel good opening every day.
+            Check off habits every day, watch streaks grow, and keep every plan
+            moving — colorful, clear, and built for consistency.
           </p>
         </motion.div>
 
@@ -61,10 +67,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
+            className="flex flex-wrap gap-2"
           >
             <Link
+              href="/habits"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-300/40 transition hover:brightness-105"
+            >
+              <Target className="h-4 w-4" />
+              Check habits
+            </Link>
+            <Link
               href="/plans/new"
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-orange-500 via-rose-500 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-300/40 transition hover:brightness-105"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-teal-500 via-sky-500 to-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-300/40 transition hover:brightness-105"
             >
               <Plus className="h-4 w-4" />
               New plan
