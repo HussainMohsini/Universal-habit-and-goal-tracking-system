@@ -72,8 +72,8 @@ export default function HabitsPage() {
             />
           </div>
           <p className="mt-2 text-xs text-muted">
-            Tap the big button on each habit to check it off. Progress and streaks
-            update automatically.
+            Tap a habit to mark that day completed, or use Completed / Pending /
+            Skipped / Overdue. Pick any day in the grid to update it.
           </p>
         </div>
       </Panel>
