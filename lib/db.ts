@@ -15,6 +15,25 @@ export class TrackerDB extends Dexie {
       activityLogs: "id, planId, taskId, date, status, [planId+date], [taskId+date]",
       milestones: "id, planId, completed, targetDate",
     });
+    this.version(2)
+      .stores({
+        plans: "id, status, startDate, updatedAt",
+        tasks: "id, planId, order, active",
+        activityLogs:
+          "id, planId, taskId, date, status, [planId+date], [taskId+date]",
+        milestones: "id, planId, completed, targetDate",
+      })
+      .upgrade((tx) =>
+        tx
+          .table("activityLogs")
+          .toCollection()
+          .modify((log: ActivityLog) => {
+            log.startedAt ??= null;
+            log.runningSince ??= null;
+            log.elapsedSeconds ??= 0;
+            log.targetMinutes ??= null;
+          }),
+      );
   }
 }
 

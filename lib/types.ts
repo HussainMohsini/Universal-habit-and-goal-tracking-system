@@ -47,6 +47,14 @@ export interface ActivityLog {
   note: string;
   completedAt: string | null;
   updatedAt: string;
+  /** First time a focus session was started (ISO), null if never started. */
+  startedAt: string | null;
+  /** Non-null while the session timer is actively running (last resume time). */
+  runningSince: string | null;
+  /** Accumulated active seconds, excluding the currently-running segment. */
+  elapsedSeconds: number;
+  /** Optional goal duration in minutes for the session. */
+  targetMinutes: number | null;
 }
 
 export interface Milestone {

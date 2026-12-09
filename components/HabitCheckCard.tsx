@@ -17,9 +17,11 @@ import {
 } from "@/lib/habits";
 import { todayKey } from "@/lib/dates";
 import { markHabitDay } from "@/lib/services/occurrenceService";
+import { finalizeSessionPatch, formatDuration } from "@/lib/sessions";
 import type { ActivityLog, ActivityStatus, ProgressStats } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { ProgressRing } from "./ProgressRing";
+import { SessionTimer } from "./SessionTimer";
 
 const cellTone: Record<string, string> = {
   completed: "bg-emerald-500",
@@ -87,6 +89,10 @@ function applyStatusToLogs(
         note: "",
         completedAt: status === "completed" ? now : null,
         updatedAt: now,
+        startedAt: null,
+        runningSince: null,
+        elapsedSeconds: 0,
+        targetMinutes: null,
       },
     ];
   }
@@ -97,6 +103,7 @@ function applyStatusToLogs(
           status,
           completedAt: status === "completed" ? now : null,
           updatedAt: now,
+          ...finalizeSessionPatch(l),
         }
       : l,
   );
@@ -261,6 +268,16 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
               </div>
             </button>
 
+            <div className="mt-3">
+              <SessionTimer
+                log={selectedLog}
+                planId={habit.plan.id}
+                taskId={habit.task.id}
+                date={selectedDate}
+                disabled={busy}
+              />
+            </div>
+
             <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
               <div className="rounded-xl bg-emerald-50 px-2 py-2 text-emerald-700">
                 <p className="text-[10px] uppercase text-emerald-600/80">Done</p>
@@ -355,6 +372,9 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
             ) : (
               " · not marked yet — pick a status"
             )}
+            {selectedLog && selectedLog.elapsedSeconds > 0 ? (
+              <> · time spent <strong>{formatDuration(selectedLog.elapsedSeconds)}</strong></>
+            ) : null}
           </p>
         )}
       </div>

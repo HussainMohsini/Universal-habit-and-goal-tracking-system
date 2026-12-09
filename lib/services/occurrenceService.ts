@@ -3,6 +3,7 @@ import { db } from "../db";
 import { createId } from "../id";
 import { reconcileStatus } from "../progress";
 import { generateOccurrenceDates } from "../schedule";
+import { finalizeSessionPatch } from "../sessions";
 import type { ActivityLog, ActivityStatus, Plan } from "../types";
 
 export async function ensureOccurrences(
@@ -48,6 +49,10 @@ export async function ensureOccurrences(
           note: "",
           completedAt: null,
           updatedAt: now,
+          startedAt: null,
+          runningSince: null,
+          elapsedSeconds: 0,
+          targetMinutes: null,
         };
         toAdd.push(log);
         byKey.set(key, log);
@@ -100,12 +105,15 @@ export async function setActivityStatus(
 ): Promise<ActivityLog> {
   const existing = await db.activityLogs.get(id);
   if (!existing) throw new Error("Activity not found");
+  const now = new Date();
   const updated: ActivityLog = {
     ...existing,
     status,
     note: note !== undefined ? note : existing.note,
-    completedAt: status === "completed" ? new Date().toISOString() : null,
-    updatedAt: new Date().toISOString(),
+    completedAt: status === "completed" ? now.toISOString() : null,
+    updatedAt: now.toISOString(),
+    // Any explicit status change stops a running session, keeping the time.
+    ...finalizeSessionPatch(existing, now),
   };
   await db.activityLogs.put(updated);
   return updated;
@@ -136,6 +144,10 @@ export async function markHabitDay(
       note: "",
       completedAt: null,
       updatedAt: now,
+      startedAt: null,
+      runningSince: null,
+      elapsedSeconds: 0,
+      targetMinutes: null,
     };
     await db.activityLogs.add(log);
   }

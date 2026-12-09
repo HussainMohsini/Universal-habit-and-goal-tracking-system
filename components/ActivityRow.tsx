@@ -9,6 +9,7 @@ import {
 } from "@/lib/services/occurrenceService";
 import type { ActivityLog, ActivityStatus, Plan, Task } from "@/lib/types";
 import { Button } from "./ui";
+import { SessionTimer } from "./SessionTimer";
 
 const statusTone: Record<ActivityStatus, string> = {
   pending: "bg-slate-100 text-slate-600",
@@ -102,6 +103,17 @@ export function ActivityRow({
         >
           {log.status}
         </span>
+      </div>
+
+      <div className="relative mt-3">
+        <SessionTimer
+          log={log}
+          planId={log.planId}
+          taskId={log.taskId}
+          date={log.date}
+          compact
+          disabled={busy}
+        />
       </div>
 
       <div className="relative mt-3 flex flex-wrap gap-2">

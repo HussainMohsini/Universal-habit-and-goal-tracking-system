@@ -48,7 +48,15 @@ export async function importBackup(payload: BackupPayload): Promise<void> {
       if (payload.plans.length) await db.plans.bulkAdd(payload.plans);
       if (payload.tasks.length) await db.tasks.bulkAdd(payload.tasks);
       if (payload.activityLogs.length) {
-        await db.activityLogs.bulkAdd(payload.activityLogs);
+        // Normalize logs from pre-timer backups.
+        const logs = payload.activityLogs.map((log) => ({
+          ...log,
+          startedAt: log.startedAt ?? null,
+          runningSince: log.runningSince ?? null,
+          elapsedSeconds: log.elapsedSeconds ?? 0,
+          targetMinutes: log.targetMinutes ?? null,
+        }));
+        await db.activityLogs.bulkAdd(logs);
       }
       if (payload.milestones.length) {
         await db.milestones.bulkAdd(payload.milestones);
