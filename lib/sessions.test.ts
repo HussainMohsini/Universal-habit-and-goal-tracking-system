@@ -3,7 +3,9 @@ import {
   formatDuration,
   formatElapsed,
   hasSession,
+  hmsToSeconds,
   isSessionRunning,
+  secondsToHms,
   sessionElapsedSeconds,
   sessionProgress,
 } from "./sessions";
@@ -96,5 +98,29 @@ describe("formatDuration", () => {
     expect(formatDuration(1500)).toBe("25 min");
     expect(formatDuration(3600)).toBe("1 h");
     expect(formatDuration(3900)).toBe("1 h 5 min");
+  });
+
+  it("accepts custom unit labels", () => {
+    const units = { hour: "ساعت", minute: "دقیقه", underMinute: "کمتر از ۱ دقیقه" };
+    expect(formatDuration(20, units)).toBe("کمتر از ۱ دقیقه");
+    expect(formatDuration(1500, units)).toBe("25 دقیقه");
+    expect(formatDuration(3900, units)).toBe("1 ساعت 5 دقیقه");
+  });
+});
+
+describe("secondsToHms / hmsToSeconds", () => {
+  it("round-trips a duration", () => {
+    expect(secondsToHms(3725)).toEqual({ hours: 1, minutes: 2, seconds: 5 });
+    expect(hmsToSeconds(1, 2, 5)).toBe(3725);
+    expect(secondsToHms(hmsToSeconds(0, 45, 30))).toEqual({
+      hours: 0,
+      minutes: 45,
+      seconds: 30,
+    });
+  });
+
+  it("clamps negatives and non-finite parts to zero", () => {
+    expect(hmsToSeconds(-1, Number.NaN, 30)).toBe(30);
+    expect(secondsToHms(-5)).toEqual({ hours: 0, minutes: 0, seconds: 0 });
   });
 });

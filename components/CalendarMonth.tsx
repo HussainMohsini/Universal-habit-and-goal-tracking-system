@@ -1,19 +1,22 @@
 "use client";
 
-import { addMonths, format, subMonths } from "date-fns";
+import { addMonths, subMonths } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo, useState } from "react";
 import { useCalendarMonth } from "@/hooks/useCalendarMonth";
+import { ACTIVITY_STATUS_KEY, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { db } from "@/lib/db";
 import type { ActivityLog } from "@/lib/types";
 import { Panel } from "./ui";
 
 export function CalendarMonth() {
+  const { t, dir, fmtNum, fmtDate, fmtMonth, weekdayName, weekStartsOn } =
+    useI18n();
   const [anchor, setAnchor] = useState(() => new Date());
-  const { days, loading } = useCalendarMonth(anchor);
+  const { days, loading } = useCalendarMonth(anchor, weekStartsOn);
   const [selected, setSelected] = useState<string | null>(null);
   const tasks = useLiveQuery(() => db.tasks.toArray(), []);
   const plans = useLiveQuery(() => db.plans.toArray(), []);
@@ -24,7 +27,7 @@ export function CalendarMonth() {
   }, [days, selected]);
 
   const taskMap = useMemo(
-    () => new Map((tasks ?? []).map((t) => [t.id, t])),
+    () => new Map((tasks ?? []).map((task) => [task.id, task])),
     [tasks],
   );
   const planMap = useMemo(
@@ -32,41 +35,54 @@ export function CalendarMonth() {
     [plans],
   );
 
+  const weekdayOrder = useMemo(
+    () =>
+      Array.from(
+        { length: 7 },
+        (_, i) => ((weekStartsOn + i) % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6,
+      ),
+    [weekStartsOn],
+  );
+
+  const PrevIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
+  const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
+  const slideX = dir === "rtl" ? 8 : -8;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <motion.h2
-          key={format(anchor, "yyyy-MM")}
-          initial={{ opacity: 0, x: -8 }}
+          key={`${anchor.getFullYear()}-${anchor.getMonth()}`}
+          initial={{ opacity: 0, x: slideX }}
           animate={{ opacity: 1, x: 0 }}
           className="font-display text-2xl text-ink sm:text-3xl"
         >
-          {format(anchor, "MMMM yyyy")}
+          {fmtMonth(anchor)}
         </motion.h2>
         <div className="flex gap-2">
           <button
             type="button"
-            aria-label="Previous month"
+            aria-label={t("calendar.prevMonth")}
             onClick={() => setAnchor((d) => subMonths(d, 1))}
             className="rounded-xl border border-white/70 bg-white/80 p-2 shadow-sm hover:bg-white"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <PrevIcon className="h-4 w-4" />
           </button>
           <button
             type="button"
-            aria-label="Next month"
+            aria-label={t("calendar.nextMonth")}
             onClick={() => setAnchor((d) => addMonths(d, 1))}
             className="rounded-xl border border-white/70 bg-white/80 p-2 shadow-sm hover:bg-white"
           >
-            <ChevronRight className="h-4 w-4" />
+            <NextIcon className="h-4 w-4" />
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-wide text-muted">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+        {weekdayOrder.map((d) => (
           <div key={d} className="py-2">
-            {d}
+            {weekdayName(d)}
           </div>
         ))}
       </div>
@@ -88,7 +104,7 @@ export function CalendarMonth() {
               whileHover={{ y: -2 }}
               onClick={() => setSelected(day.date)}
               className={cn(
-                "min-h-[4.5rem] rounded-2xl border p-2 text-left transition",
+                "min-h-[4.5rem] rounded-2xl border p-2 text-start transition",
                 selected === day.date
                   ? "border-transparent bg-gradient-to-br from-brand to-accent-sky text-white shadow-lg shadow-brand/30"
                   : "border-white/70 bg-white/75 hover:border-brand/30",
@@ -101,7 +117,7 @@ export function CalendarMonth() {
                   selected === day.date ? "text-white" : "text-ink",
                 )}
               >
-                {day.date.slice(-2)}
+                {fmtNum(Number(day.date.slice(-2)))}
               </div>
               {total > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1">
@@ -124,7 +140,9 @@ export function CalendarMonth() {
         })}
       </div>
 
-      {loading ? <p className="text-sm text-muted">Loading calendar…</p> : null}
+      {loading ? (
+        <p className="text-sm text-muted">{t("calendar.loading")}</p>
+      ) : null}
 
       <AnimatePresence mode="wait">
         {selected ? (
@@ -135,9 +153,13 @@ export function CalendarMonth() {
             exit={{ opacity: 0, y: 6 }}
           >
             <Panel accent="#0d9488">
-              <h3 className="font-display text-lg text-ink">{selected}</h3>
+              <h3 className="font-display text-lg text-ink">
+                {fmtDate(selected)}
+              </h3>
               {selectedLogs.length === 0 ? (
-                <p className="mt-2 text-sm text-muted">No scheduled activities.</p>
+                <p className="mt-2 text-sm text-muted">
+                  {t("calendar.noActivities")}
+                </p>
               ) : (
                 <ul className="mt-3 space-y-2">
                   {selectedLogs.map((log) => {
@@ -152,11 +174,11 @@ export function CalendarMonth() {
                           className="h-2.5 w-2.5 rounded-full"
                           style={{ background: plan?.color ?? "#0d9488" }}
                         />
-                        <span className="capitalize font-semibold text-ink">
-                          {log.status}
+                        <span className="font-semibold text-ink">
+                          {t(ACTIVITY_STATUS_KEY[log.status])}
                         </span>
                         <span className="text-muted">
-                          · {task?.title ?? "Task"}
+                          · {task?.title ?? t("common.task")}
                           {plan ? ` (${plan.title})` : ""}
                         </span>
                       </li>

@@ -2,11 +2,13 @@
 
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import { createTask, deleteTask, updateTask } from "@/lib/services/taskService";
 import type { Task } from "@/lib/types";
 import { Button, Panel } from "./ui";
 
 export function TaskList({ planId, tasks }: { planId: string; tasks: Task[] }) {
+  const { t } = useI18n();
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -24,10 +26,8 @@ export function TaskList({ planId, tasks }: { planId: string; tasks: Task[] }) {
 
   return (
     <Panel accent="#65a30d">
-      <h2 className="font-display text-xl text-ink">Tasks</h2>
-      <p className="mt-1 text-sm text-muted">
-        Activities generated from your schedule for each active task.
-      </p>
+      <h2 className="font-display text-xl text-ink">{t("tasks.title")}</h2>
+      <p className="mt-1 text-sm text-muted">{t("tasks.subtitle")}</p>
 
       <ul className="mt-4 space-y-2">
         {tasks.map((task) => (
@@ -39,7 +39,7 @@ export function TaskList({ planId, tasks }: { planId: string; tasks: Task[] }) {
               type="checkbox"
               checked={task.active}
               onChange={() => void updateTask(task.id, { active: !task.active })}
-              title={task.active ? "Deactivate" : "Activate"}
+              title={task.active ? t("tasks.deactivate") : t("tasks.activate")}
               className="accent-brand"
             />
             <span
@@ -49,7 +49,7 @@ export function TaskList({ planId, tasks }: { planId: string; tasks: Task[] }) {
             </span>
             <button
               type="button"
-              aria-label="Delete task"
+              aria-label={t("tasks.delete")}
               onClick={() => void deleteTask(task.id)}
               className="rounded-lg p-1.5 text-muted hover:bg-rose-50 hover:text-danger"
             >
@@ -58,7 +58,7 @@ export function TaskList({ planId, tasks }: { planId: string; tasks: Task[] }) {
           </li>
         ))}
         {tasks.length === 0 ? (
-          <li className="text-sm text-muted">No tasks yet — add one below.</li>
+          <li className="text-sm text-muted">{t("tasks.empty")}</li>
         ) : null}
       </ul>
 
@@ -67,10 +67,10 @@ export function TaskList({ planId, tasks }: { planId: string; tasks: Task[] }) {
           className="flex-1 rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none ring-brand focus:ring-2"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Add a task"
+          placeholder={t("tasks.addPh")}
         />
         <Button type="submit" disabled={busy} className="!rounded-xl">
-          Add
+          {t("common.add")}
         </Button>
       </form>
     </Panel>

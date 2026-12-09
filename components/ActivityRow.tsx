@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, SkipForward } from "lucide-react";
 import { useState } from "react";
+import { ACTIVITY_STATUS_KEY, useI18n } from "@/lib/i18n";
 import {
   setActivityNote,
   setActivityStatus,
@@ -29,6 +30,7 @@ export function ActivityRow({
   plan?: Plan;
   showPlan?: boolean;
 }) {
+  const { t, fmtDate } = useI18n();
   const [noteOpen, setNoteOpen] = useState(Boolean(log.note));
   const [note, setNote] = useState(log.note);
   const [busy, setBusy] = useState(false);
@@ -87,7 +89,7 @@ export function ActivityRow({
           {showPlan && plan ? (
             <p className="text-xs font-bold uppercase tracking-wide text-muted">
               <span
-                className="mr-1.5 inline-block h-2 w-2 rounded-full"
+                className="me-1.5 inline-block h-2 w-2 rounded-full"
                 style={{ background: plan.color }}
               />
               {plan.title}
@@ -96,12 +98,12 @@ export function ActivityRow({
           <p className={`font-semibold text-ink ${burst ? "pop-burst" : ""}`}>
             {task.title}
           </p>
-          <p className="mt-0.5 text-xs text-muted">{log.date}</p>
+          <p className="mt-0.5 text-xs text-muted">{fmtDate(log.date)}</p>
         </div>
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${statusTone[log.status]}`}
         >
-          {log.status}
+          {t(ACTIVITY_STATUS_KEY[log.status])}
         </span>
       </div>
 
@@ -124,7 +126,7 @@ export function ActivityRow({
           className="!px-3 !py-1.5 !text-xs"
         >
           <Check className="h-3.5 w-3.5" />
-          Done
+          {t("habit.done")}
         </Button>
         <Button
           variant="secondary"
@@ -133,7 +135,7 @@ export function ActivityRow({
           className="!px-3 !py-1.5 !text-xs"
         >
           <SkipForward className="h-3.5 w-3.5" />
-          Skip
+          {t("activity.skip")}
         </Button>
         <Button
           variant="ghost"
@@ -141,14 +143,14 @@ export function ActivityRow({
           onClick={() => void updateStatus("pending")}
           className="!px-3 !py-1.5 !text-xs"
         >
-          Reset
+          {t("activity.reset")}
         </Button>
         <Button
           variant="ghost"
           onClick={() => setNoteOpen((v) => !v)}
           className="!px-3 !py-1.5 !text-xs"
         >
-          Note
+          {t("activity.note")}
         </Button>
       </div>
 
@@ -165,14 +167,14 @@ export function ActivityRow({
                 className="flex-1 rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none ring-brand focus:ring-2"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Personal note for this activity"
+                placeholder={t("activity.notePh")}
               />
               <Button
                 disabled={busy}
                 onClick={() => void saveNote()}
                 className="!rounded-xl"
               >
-                Save
+                {t("common.save")}
               </Button>
             </div>
           </motion.div>

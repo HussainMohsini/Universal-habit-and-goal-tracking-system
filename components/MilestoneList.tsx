@@ -2,6 +2,7 @@
 
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import {
   createMilestone,
   deleteMilestone,
@@ -17,6 +18,7 @@ export function MilestoneList({
   planId: string;
   milestones: Milestone[];
 }) {
+  const { t, fmtNum, fmtDate } = useI18n();
   const [title, setTitle] = useState("");
   const [targetDate, setTargetDate] = useState("");
   const [targetValue, setTargetValue] = useState("");
@@ -40,8 +42,8 @@ export function MilestoneList({
 
   return (
     <Panel accent="#db2777">
-      <h2 className="font-display text-xl text-ink">Milestones</h2>
-      <p className="mt-1 text-sm text-muted">Measurable checkpoints for this plan.</p>
+      <h2 className="font-display text-xl text-ink">{t("milestones.title")}</h2>
+      <p className="mt-1 text-sm text-muted">{t("milestones.subtitle")}</p>
 
       <ul className="mt-4 space-y-3">
         {milestones.map((m) => {
@@ -64,9 +66,11 @@ export function MilestoneList({
                     {m.title}
                   </p>
                   <p className="mt-1 text-xs text-muted">
-                    {m.targetDate ? `Target ${m.targetDate}` : "No target date"}
+                    {m.targetDate
+                      ? t("milestones.target", { date: fmtDate(m.targetDate) })
+                      : t("milestones.noTargetDate")}
                     {m.targetValue != null
-                      ? ` · ${m.currentValue ?? 0}/${m.targetValue}${m.unit ? ` ${m.unit}` : ""}`
+                      ? ` · ${fmtNum(m.currentValue ?? 0)}/${fmtNum(m.targetValue)}${m.unit ? ` ${m.unit}` : ""}`
                       : null}
                   </p>
                   <div className="progress-track mt-2">
@@ -96,7 +100,7 @@ export function MilestoneList({
                 <div className="flex gap-1">
                   <button
                     type="button"
-                    aria-label="Toggle complete"
+                    aria-label={t("milestones.toggleComplete")}
                     onClick={() =>
                       void updateMilestone(m.id, { completed: !m.completed })
                     }
@@ -106,7 +110,7 @@ export function MilestoneList({
                   </button>
                   <button
                     type="button"
-                    aria-label="Delete milestone"
+                    aria-label={t("milestones.delete")}
                     onClick={() => void deleteMilestone(m.id)}
                     className="rounded-lg p-1.5 text-muted hover:bg-rose-50 hover:text-danger"
                   >
@@ -118,7 +122,7 @@ export function MilestoneList({
           );
         })}
         {milestones.length === 0 ? (
-          <li className="text-sm text-muted">No milestones yet.</li>
+          <li className="text-sm text-muted">{t("milestones.empty")}</li>
         ) : null}
       </ul>
 
@@ -127,7 +131,7 @@ export function MilestoneList({
           className="rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none ring-brand focus:ring-2 sm:col-span-2"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Milestone title"
+          placeholder={t("milestones.titlePh")}
         />
         <input
           type="date"
@@ -141,17 +145,17 @@ export function MilestoneList({
             className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
             value={targetValue}
             onChange={(e) => setTargetValue(e.target.value)}
-            placeholder="Target value"
+            placeholder={t("milestones.targetValuePh")}
           />
           <input
             className="w-24 rounded-xl border border-line bg-white px-3 py-2 text-sm"
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            placeholder="Unit"
+            placeholder={t("milestones.unitPh")}
           />
         </div>
         <Button type="submit" className="sm:col-span-2 !rounded-xl">
-          Add milestone
+          {t("milestones.add")}
         </Button>
       </form>
     </Panel>

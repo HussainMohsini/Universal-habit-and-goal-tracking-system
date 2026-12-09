@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { HabitItem } from "@/hooks/useHabits";
+import { ACTIVITY_STATUS_KEY, useI18n } from "@/lib/i18n";
 import {
   completedDateSet,
   computeStreaks,
@@ -17,10 +18,11 @@ import {
 } from "@/lib/habits";
 import { todayKey } from "@/lib/dates";
 import { markHabitDay } from "@/lib/services/occurrenceService";
-import { finalizeSessionPatch, formatDuration } from "@/lib/sessions";
+import { finalizeSessionPatch } from "@/lib/sessions";
 import type { ActivityLog, ActivityStatus, ProgressStats } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { ProgressRing } from "./ProgressRing";
+import { HabitProgressChart } from "./HabitProgressChart";
 import { SessionTimer } from "./SessionTimer";
 
 const cellTone: Record<string, string> = {
@@ -33,35 +35,30 @@ const cellTone: Record<string, string> = {
 
 const STATUS_ACTIONS: Array<{
   status: ActivityStatus;
-  label: string;
   icon: typeof Check;
   active: string;
   idle: string;
 }> = [
   {
     status: "completed",
-    label: "Completed",
     icon: Check,
     active: "bg-emerald-500 text-white shadow-md shadow-emerald-200",
     idle: "bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
   },
   {
     status: "pending",
-    label: "Pending",
     icon: CircleDashed,
     active: "bg-slate-700 text-white shadow-md shadow-slate-300",
     idle: "bg-slate-100 text-slate-700 hover:bg-slate-200",
   },
   {
     status: "skipped",
-    label: "Skipped",
     icon: SkipForward,
     active: "bg-amber-500 text-white shadow-md shadow-amber-200",
     idle: "bg-amber-50 text-amber-800 hover:bg-amber-100",
   },
   {
     status: "overdue",
-    label: "Overdue",
     icon: AlertCircle,
     active: "bg-rose-500 text-white shadow-md shadow-rose-200",
     idle: "bg-rose-50 text-rose-800 hover:bg-rose-100",
@@ -110,6 +107,7 @@ function applyStatusToLogs(
 }
 
 export function HabitCheckCard({ habit }: { habit: HabitItem }) {
+  const { t, fmtNum, fmtPercent, fmtDate, fmtDuration } = useI18n();
   const today = todayKey();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -170,11 +168,16 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
       await markHabitDay(habit.plan.id, habit.task.id, selectedDate, status);
     } catch (err) {
       setOptimisticLogs(null);
-      setError(err instanceof Error ? err.message : "Could not update habit.");
+      setError(err instanceof Error ? err.message : t("habit.error"));
     } finally {
       setBusy(false);
     }
   }
+
+  const statusLabel = (status: ActivityStatus | "empty" | null): string =>
+    status && status !== "empty"
+      ? t(ACTIVITY_STATUS_KEY[status])
+      : t("habit.notMarked");
 
   return (
     <motion.div
@@ -196,9 +199,11 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
               stroke={8}
             />
             <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
-              Progress
+              {t("habit.progress")}
             </p>
-            <p className="font-display text-2xl text-ink">{progress.percent}%</p>
+            <p className="font-display text-2xl text-ink">
+              {fmtPercent(progress.percent)}
+            </p>
           </div>
 
           <div className="min-w-0 flex-1">
@@ -207,7 +212,7 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
               disabled={busy}
               onClick={() => void mark("completed")}
               className={cn(
-                "w-full rounded-2xl border border-white/70 p-4 text-left transition disabled:opacity-60",
+                "w-full rounded-2xl border border-white/70 p-4 text-start transition disabled:opacity-60",
                 currentStatus === "completed"
                   ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-200/50"
                   : "bg-white/85 hover:bg-emerald-50",
@@ -224,7 +229,7 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
                     )}
                   >
                     <span
-                      className="mr-1.5 inline-block h-2 w-2 rounded-full"
+                      className="me-1.5 inline-block h-2 w-2 rounded-full"
                       style={{
                         background:
                           currentStatus === "completed"
@@ -250,8 +255,7 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
                         : "text-muted",
                     )}
                   >
-                    Tap here to mark{" "}
-                    <span className="underline">{selectedDate}</span> completed
+                    {t("habit.tapToMark", { date: fmtDate(selectedDate) })}
                   </p>
                 </div>
                 <div
@@ -263,7 +267,7 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
                   )}
                 >
                   <Flame className="h-3.5 w-3.5" />
-                  {streak.current} day streak
+                  {t("habit.dayStreak", { count: fmtNum(streak.current) })}
                 </div>
               </div>
             </button>
@@ -280,16 +284,28 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
 
             <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
               <div className="rounded-xl bg-emerald-50 px-2 py-2 text-emerald-700">
-                <p className="text-[10px] uppercase text-emerald-600/80">Done</p>
-                <p className="font-display text-lg">{progress.completed}</p>
+                <p className="text-[10px] uppercase text-emerald-600/80">
+                  {t("habit.done")}
+                </p>
+                <p className="font-display text-lg">
+                  {fmtNum(progress.completed)}
+                </p>
               </div>
               <div className="rounded-xl bg-slate-100 px-2 py-2 text-slate-700">
-                <p className="text-[10px] uppercase text-slate-500">Pending</p>
-                <p className="font-display text-lg">{progress.pending}</p>
+                <p className="text-[10px] uppercase text-slate-500">
+                  {t("status.pending")}
+                </p>
+                <p className="font-display text-lg">
+                  {fmtNum(progress.pending)}
+                </p>
               </div>
               <div className="rounded-xl bg-rose-50 px-2 py-2 text-rose-700">
-                <p className="text-[10px] uppercase text-rose-600/80">Overdue</p>
-                <p className="font-display text-lg">{progress.overdue}</p>
+                <p className="text-[10px] uppercase text-rose-600/80">
+                  {t("status.overdue")}
+                </p>
+                <p className="font-display text-lg">
+                  {fmtNum(progress.overdue)}
+                </p>
               </div>
             </div>
           </div>
@@ -297,8 +313,8 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
 
         <div className="mt-3">
           <div className="mb-1 flex justify-between text-xs font-bold text-muted">
-            <span>Habit completion</span>
-            <span className="text-ink">{progress.percent}%</span>
+            <span>{t("habit.completion")}</span>
+            <span className="text-ink">{fmtPercent(progress.percent)}</span>
           </div>
           <div className="progress-track h-3">
             <div
@@ -310,14 +326,22 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
             />
           </div>
           <p className="mt-1 text-xs text-muted">
-            {progress.completed} completed · {progress.skipped} skipped ·{" "}
-            {progress.total} total check-ins · best streak {streak.best}
+            {t("habit.stats", {
+              completed: fmtNum(progress.completed),
+              skipped: fmtNum(progress.skipped),
+              total: fmtNum(progress.total),
+              best: fmtNum(streak.best),
+            })}
           </p>
         </div>
 
         <div className="mt-4">
+          <HabitProgressChart plan={habit.plan} task={habit.task} />
+        </div>
+
+        <div className="mt-4">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-muted">
-            Select a day, then set status
+            {t("habit.selectDay")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {history.map((day) => (
@@ -325,7 +349,7 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
                 key={day.date}
                 type="button"
                 disabled={busy}
-                title={`${day.date}: ${day.status}`}
+                title={`${fmtDate(day.date)}: ${statusLabel(day.status)}`}
                 onClick={() => setSelectedDate(day.date)}
                 className={cn(
                   "h-4 w-4 rounded-sm transition",
@@ -338,7 +362,7 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {STATUS_ACTIONS.map(({ status, label, icon: Icon, active, idle }) => {
+          {STATUS_ACTIONS.map(({ status, icon: Icon, active, idle }) => {
             const isActive = currentStatus === status;
             return (
               <button
@@ -353,7 +377,7 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {label}
+                {t(ACTIVITY_STATUS_KEY[status])}
               </button>
             );
           })}
@@ -363,17 +387,22 @@ export function HabitCheckCard({ habit }: { habit: HabitItem }) {
           <p className="mt-3 text-sm font-semibold text-danger">{error}</p>
         ) : (
           <p className="mt-3 text-xs text-muted">
-            Selected day: <strong>{selectedDate}</strong>
+            {t("habit.selectedDay")}: <strong>{fmtDate(selectedDate)}</strong>
             {currentStatus ? (
               <>
                 {" "}
-                · status <strong className="capitalize">{currentStatus}</strong>
+                · {t("habit.status")}{" "}
+                <strong>{t(ACTIVITY_STATUS_KEY[currentStatus])}</strong>
               </>
             ) : (
-              " · not marked yet — pick a status"
+              ` · ${t("habit.notMarked")}`
             )}
             {selectedLog && selectedLog.elapsedSeconds > 0 ? (
-              <> · time spent <strong>{formatDuration(selectedLog.elapsedSeconds)}</strong></>
+              <>
+                {" "}
+                · {t("habit.timeSpent")}{" "}
+                <strong>{fmtDuration(selectedLog.elapsedSeconds)}</strong>
+              </>
             ) : null}
           </p>
         )}

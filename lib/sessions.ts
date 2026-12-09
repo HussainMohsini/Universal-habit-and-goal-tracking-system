@@ -46,14 +46,58 @@ export function formatElapsed(totalSeconds: number): string {
   return `${hours}:${String(minutes).padStart(2, "0")}:${ss}`;
 }
 
+export interface DurationUnits {
+  hour: string;
+  minute: string;
+  underMinute: string;
+}
+
+const DEFAULT_UNITS: DurationUnits = {
+  hour: "h",
+  minute: "min",
+  underMinute: "<1 min",
+};
+
 /** Human label like "25 min" / "1 h 5 min" for recorded time spent. */
-export function formatDuration(totalSeconds: number): string {
+export function formatDuration(
+  totalSeconds: number,
+  units: DurationUnits = DEFAULT_UNITS,
+): string {
   const minutes = Math.round(totalSeconds / 60);
-  if (minutes < 1) return "<1 min";
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1) return units.underMinute;
+  if (minutes < 60) return `${minutes} ${units.minute}`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  return m === 0
+    ? `${h} ${units.hour}`
+    : `${h} ${units.hour} ${m} ${units.minute}`;
+}
+
+export interface Hms {
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+/** Split a duration into whole hours/minutes/seconds for editing. */
+export function secondsToHms(totalSeconds: number): Hms {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  return {
+    hours: Math.floor(s / 3600),
+    minutes: Math.floor((s % 3600) / 60),
+    seconds: s % 60,
+  };
+}
+
+/** Combine hour/minute/second fields into total seconds (clamped >= 0). */
+export function hmsToSeconds(
+  hours: number,
+  minutes: number,
+  seconds: number,
+): number {
+  const part = (n: number) =>
+    Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  return part(hours) * 3600 + part(minutes) * 60 + part(seconds);
 }
 
 /**

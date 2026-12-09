@@ -3,6 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { todayKey } from "@/lib/dates";
+import {
+  PLAN_TYPE_PRESET_KEY,
+  SCHEDULE_KIND_KEY,
+  useI18n,
+} from "@/lib/i18n";
 import { createPlan, updatePlan } from "@/lib/services/planService";
 import { createTask } from "@/lib/services/taskService";
 import {
@@ -13,15 +18,7 @@ import {
   type ScheduleKind,
 } from "@/lib/types";
 
-const WEEKDAYS = [
-  { value: 0, label: "Sun" },
-  { value: 1, label: "Mon" },
-  { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" },
-  { value: 4, label: "Thu" },
-  { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
-];
+const WEEKDAY_VALUES = [0, 1, 2, 3, 4, 5, 6] as const;
 
 function defaultSchedule(kind: ScheduleKind): Schedule {
   switch (kind) {
@@ -37,6 +34,7 @@ function defaultSchedule(kind: ScheduleKind): Schedule {
 }
 
 export function PlanForm({ plan }: { plan?: Plan }) {
+  const { t, weekdayName } = useI18n();
   const router = useRouter();
   const [title, setTitle] = useState(plan?.title ?? "");
   const [description, setDescription] = useState(plan?.description ?? "");
@@ -76,15 +74,15 @@ export function PlanForm({ plan }: { plan?: Plan }) {
     e.preventDefault();
     setError(null);
     if (!title.trim()) {
-      setError("Title is required.");
+      setError(t("form.errorTitleRequired"));
       return;
     }
     if (!openEnded && endDate && endDate < startDate) {
-      setError("End date must be on or after the start date.");
+      setError(t("form.errorEndBeforeStart"));
       return;
     }
     if (scheduleKind === "weekly" && daysOfWeek.length === 0) {
-      setError("Pick at least one weekday.");
+      setError(t("form.errorPickWeekday"));
       return;
     }
 
@@ -115,7 +113,7 @@ export function PlanForm({ plan }: { plan?: Plan }) {
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save plan.");
+      setError(err instanceof Error ? err.message : t("form.errorSave"));
     } finally {
       setSaving(false);
     }
@@ -127,40 +125,43 @@ export function PlanForm({ plan }: { plan?: Plan }) {
     );
   }
 
+  const typeLabel = (preset: string) =>
+    t(PLAN_TYPE_PRESET_KEY[preset as (typeof PLAN_TYPE_PRESETS)[number]]);
+
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-2xl space-y-6 animate-rise">
       <div className="rounded-3xl border border-white/70 bg-gradient-to-br from-white/90 via-white/80 to-brand/5 p-6 shadow-[0_12px_40px_-24px_rgba(15,23,42,0.35)]">
-        <label className="block text-sm font-semibold text-ink">Title</label>
+        <label className="block text-sm font-semibold text-ink">{t("form.title")}</label>
         <input
           className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none ring-brand focus:ring-2"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Morning mobility, Ship Q1 launch…"
+          placeholder={t("form.titlePh")}
           required
         />
 
-        <label className="mt-4 block text-sm font-semibold text-ink">Description</label>
+        <label className="mt-4 block text-sm font-semibold text-ink">{t("form.description")}</label>
         <textarea
           className="mt-2 min-h-24 w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none ring-brand focus:ring-2"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Optional context for this plan"
+          placeholder={t("form.descriptionPh")}
         />
 
-        <label className="mt-4 block text-sm font-semibold text-ink">Type</label>
+        <label className="mt-4 block text-sm font-semibold text-ink">{t("form.type")}</label>
         <div className="mt-2 flex flex-wrap gap-2">
           {PLAN_TYPE_PRESETS.map((preset) => (
             <button
               key={preset}
               type="button"
               onClick={() => setType(preset)}
-              className={`rounded-full px-3 py-1.5 text-sm capitalize ${
+              className={`rounded-full px-3 py-1.5 text-sm ${
                 type === preset
                   ? "bg-brand text-white"
                   : "bg-surface-2 text-muted hover:text-ink"
               }`}
             >
-              {preset}
+              {typeLabel(preset)}
             </button>
           ))}
         </div>
@@ -169,16 +170,16 @@ export function PlanForm({ plan }: { plan?: Plan }) {
             className="mt-3 w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none ring-brand focus:ring-2"
             value={customType}
             onChange={(e) => setCustomType(e.target.value)}
-            placeholder="Your type label"
+            placeholder={t("form.customTypePh")}
           />
         ) : null}
       </div>
 
       <div className="rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-display text-lg text-ink">Duration</h2>
+        <h2 className="font-display text-lg text-ink">{t("form.duration")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="text-sm font-semibold text-ink">Start</label>
+            <label className="text-sm font-semibold text-ink">{t("form.start")}</label>
             <input
               type="date"
               className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none ring-brand focus:ring-2"
@@ -188,7 +189,7 @@ export function PlanForm({ plan }: { plan?: Plan }) {
             />
           </div>
           <div>
-            <label className="text-sm font-semibold text-ink">End</label>
+            <label className="text-sm font-semibold text-ink">{t("form.end")}</label>
             <input
               type="date"
               className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none ring-brand focus:ring-2 disabled:opacity-50"
@@ -202,14 +203,14 @@ export function PlanForm({ plan }: { plan?: Plan }) {
                 checked={openEnded}
                 onChange={(e) => setOpenEnded(e.target.checked)}
               />
-              No end date
+              {t("form.noEndDate")}
             </label>
           </div>
         </div>
       </div>
 
       <div className="rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-display text-lg text-ink">Schedule</h2>
+        <h2 className="font-display text-lg text-ink">{t("form.schedule")}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {(["daily", "weekly", "monthly", "custom"] as ScheduleKind[]).map(
             (kind) => (
@@ -217,13 +218,13 @@ export function PlanForm({ plan }: { plan?: Plan }) {
                 key={kind}
                 type="button"
                 onClick={() => setScheduleKind(kind)}
-                className={`rounded-full px-3 py-1.5 text-sm capitalize ${
+                className={`rounded-full px-3 py-1.5 text-sm ${
                   scheduleKind === kind
                     ? "bg-brand text-white"
                     : "bg-surface-2 text-muted hover:text-ink"
                 }`}
               >
-                {kind}
+                {t(SCHEDULE_KIND_KEY[kind])}
               </button>
             ),
           )}
@@ -231,18 +232,18 @@ export function PlanForm({ plan }: { plan?: Plan }) {
 
         {scheduleKind === "weekly" ? (
           <div className="mt-4 flex flex-wrap gap-2">
-            {WEEKDAYS.map((d) => (
+            {WEEKDAY_VALUES.map((day) => (
               <button
-                key={d.value}
+                key={day}
                 type="button"
-                onClick={() => toggleDay(d.value)}
+                onClick={() => toggleDay(day)}
                 className={`rounded-lg px-3 py-2 text-sm ${
-                  daysOfWeek.includes(d.value)
+                  daysOfWeek.includes(day)
                     ? "bg-brand-soft text-brand-deep"
                     : "bg-white text-muted ring-1 ring-line"
                 }`}
               >
-                {d.label}
+                {weekdayName(day)}
               </button>
             ))}
           </div>
@@ -250,7 +251,7 @@ export function PlanForm({ plan }: { plan?: Plan }) {
 
         {scheduleKind === "monthly" ? (
           <label className="mt-4 block text-sm text-muted">
-            Day of month
+            {t("form.dayOfMonth")}
             <input
               type="number"
               min={1}
@@ -264,7 +265,7 @@ export function PlanForm({ plan }: { plan?: Plan }) {
 
         {scheduleKind === "custom" ? (
           <label className="mt-4 block text-sm text-muted">
-            Every N days
+            {t("form.everyNDays")}
             <input
               type="number"
               min={1}
@@ -277,16 +278,14 @@ export function PlanForm({ plan }: { plan?: Plan }) {
       </div>
 
       <div className="rounded-2xl border border-line bg-surface p-6">
-        <h2 className="font-display text-lg text-ink">Color</h2>
-        <p className="mt-1 text-sm text-muted">
-          Pick a bright accent — high-contrast options that stay readable for everyone.
-        </p>
+        <h2 className="font-display text-lg text-ink">{t("form.color")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("form.colorHint")}</p>
         <div className="mt-3 flex flex-wrap gap-2.5">
           {PLAN_COLORS.map((c) => (
             <button
               key={c}
               type="button"
-              aria-label={`Color ${c}`}
+              aria-label={t("form.colorAria", { color: c })}
               onClick={() => setColor(c)}
               className={`h-10 w-10 rounded-full shadow-sm transition hover:scale-110 ${
                 color === c ? "ring-2 ring-offset-2 ring-ink scale-110" : "ring-1 ring-white/80"
@@ -299,7 +298,7 @@ export function PlanForm({ plan }: { plan?: Plan }) {
         {!plan ? (
           <>
             <label className="mt-5 block text-sm font-semibold text-ink">
-              First task (optional)
+              {t("form.firstTask")}
             </label>
             <input
               className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2.5 outline-none ring-brand focus:ring-2"
@@ -307,14 +306,12 @@ export function PlanForm({ plan }: { plan?: Plan }) {
               onChange={(e) => setFirstTask(e.target.value)}
               placeholder={
                 type === "habit" || type === "routine"
-                  ? "e.g. Meditate 10 minutes (this becomes today’s check-in)"
-                  : "e.g. Write for 25 minutes"
+                  ? t("form.firstTaskPhHabit")
+                  : t("form.firstTaskPh")
               }
             />
             {(type === "habit" || type === "routine") && (
-              <p className="mt-2 text-xs text-muted">
-                Tip: each task is a habit you can mark daily on the Habits page.
-              </p>
+              <p className="mt-2 text-xs text-muted">{t("form.habitTip")}</p>
             )}
           </>
         ) : null}
@@ -328,14 +325,18 @@ export function PlanForm({ plan }: { plan?: Plan }) {
           disabled={saving}
           className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep disabled:opacity-60"
         >
-          {saving ? "Saving…" : plan ? "Save changes" : "Create plan"}
+          {saving
+            ? t("form.saving")
+            : plan
+              ? t("form.saveChanges")
+              : t("form.createPlan")}
         </button>
         <button
           type="button"
           onClick={() => router.back()}
           className="rounded-full px-5 py-2.5 text-sm font-semibold text-muted hover:text-ink"
         >
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </form>

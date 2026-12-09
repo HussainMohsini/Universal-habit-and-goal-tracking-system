@@ -6,8 +6,10 @@ import { PageMotion, Stagger, StaggerItem } from "@/components/motion";
 import { ProgressRing } from "@/components/ProgressRing";
 import { EmptyState, Panel, SectionTitle } from "@/components/ui";
 import { useHabits } from "@/hooks/useHabits";
+import { useI18n } from "@/lib/i18n";
 
 export default function HabitsPage() {
+  const { t, fmtNum, fmtPercent, fmtDate } = useI18n();
   const {
     items,
     dueToday,
@@ -26,14 +28,14 @@ export default function HabitsPage() {
     <PageMotion className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionTitle
-          title="Habits"
-          subtitle={`Mark each habit · watch progress update live · ${today}`}
+          title={t("habits.title")}
+          subtitle={`${t("habits.subtitle")} · ${fmtDate(today)}`}
         />
         <Link
           href="/plans/new"
           className="rounded-full bg-gradient-to-r from-teal-500 via-sky-500 to-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-md"
         >
-          New habit plan
+          {t("habits.newPlan")}
         </Link>
       </div>
 
@@ -42,23 +44,25 @@ export default function HabitsPage() {
         <div className="grid gap-3 p-5 sm:grid-cols-3">
           <div className="rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-500 p-4 text-white">
             <p className="text-[11px] font-bold uppercase text-white/80">
-              Today done
+              {t("habits.todayDone")}
             </p>
             <p className="mt-1 font-display text-3xl">
-              {completedToday}/{dueToday.length || 0}
+              {fmtNum(completedToday)}/{fmtNum(dueToday.length || 0)}
             </p>
           </div>
           <div className="rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 p-4 text-white">
             <p className="text-[11px] font-bold uppercase text-white/80">
-              Today progress
+              {t("habits.todayProgress")}
             </p>
-            <p className="mt-1 font-display text-3xl">{pct}%</p>
+            <p className="mt-1 font-display text-3xl">{fmtPercent(pct)}</p>
           </div>
           <div className="rounded-2xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 p-4 text-white">
             <p className="text-[11px] font-bold uppercase text-white/80">
-              Habit plans
+              {t("habits.planCount")}
             </p>
-            <p className="mt-1 font-display text-3xl">{habitPlanCount}</p>
+            <p className="mt-1 font-display text-3xl">
+              {fmtNum(habitPlanCount)}
+            </p>
           </div>
         </div>
         <div className="border-t border-white/60 px-5 pb-5">
@@ -72,16 +76,15 @@ export default function HabitsPage() {
               }}
             />
           </div>
-          <p className="mt-2 text-xs text-muted">
-            Use Completed / Pending / Skipped / Overdue on each habit. The % ring
-            and bars update as soon as you click.
-          </p>
+          <p className="mt-2 text-xs text-muted">{t("habits.hint")}</p>
         </div>
       </Panel>
 
       {!loading && items.length > 0 ? (
         <Panel>
-          <h3 className="font-display text-lg text-ink">Progress by habit</h3>
+          <h3 className="font-display text-lg text-ink">
+            {t("habits.progressByHabit")}
+          </h3>
           <ul className="mt-3 space-y-3">
             {items.map((habit) => (
               <li
@@ -99,8 +102,12 @@ export default function HabitsPage() {
                     {habit.task.title}
                   </p>
                   <p className="text-xs text-muted">
-                    {habit.progress.completed}/{habit.progress.total} done ·{" "}
-                    {habit.streak.current} day streak · {habit.progress.percent}%
+                    {t("habits.summary", {
+                      done: fmtNum(habit.progress.completed),
+                      total: fmtNum(habit.progress.total),
+                      streak: fmtNum(habit.streak.current),
+                      pct: fmtNum(habit.progress.percent),
+                    })}
                   </p>
                   <div className="progress-track mt-1.5">
                     <div
@@ -113,7 +120,7 @@ export default function HabitsPage() {
                   </div>
                 </div>
                 <span className="rounded-full bg-slate-900/5 px-2.5 py-1 text-sm font-bold text-ink">
-                  {habit.progress.percent}%
+                  {fmtPercent(habit.progress.percent)}
                 </span>
               </li>
             ))}
@@ -122,18 +129,18 @@ export default function HabitsPage() {
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted">Loading habits…</p>
+        <p className="text-sm text-muted">{t("habits.loading")}</p>
       ) : items.length === 0 ? (
         <EmptyState
-          title="No habits yet"
-          body="Create a plan with type Habit (or a daily schedule), add each habit as a task, then mark Completed / Pending / Skipped / Overdue here."
+          title={t("habits.emptyTitle")}
+          body={t("habits.emptyBody")}
           emojiTone="lime"
           action={
             <Link
               href="/plans/new"
               className="rounded-full bg-gradient-to-r from-teal-500 to-orange-500 px-5 py-2.5 text-sm font-semibold text-white"
             >
-              Create a habit plan
+              {t("habits.emptyAction")}
             </Link>
           }
         />

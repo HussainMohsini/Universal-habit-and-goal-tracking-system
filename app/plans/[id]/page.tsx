@@ -12,9 +12,17 @@ import { Timeline } from "@/components/Timeline";
 import { Button, EmptyState, Panel } from "@/components/ui";
 import { usePlanDetail } from "@/hooks/usePlanDetail";
 import { todayKey } from "@/lib/dates";
+import {
+  PLAN_STATUS_KEY,
+  PLAN_TYPE_PRESET_KEY,
+  SCHEDULE_KIND_KEY,
+  useI18n,
+} from "@/lib/i18n";
 import { deletePlan, setPlanStatus } from "@/lib/services/planService";
+import { PLAN_TYPE_PRESETS } from "@/lib/types";
 
 export default function PlanDetailPage() {
+  const { t, dir, fmtDate } = useI18n();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { plan, tasks, milestones, logs, progress, loading } = usePlanDetail(
@@ -33,18 +41,18 @@ export default function PlanDetailPage() {
   if (!plan) {
     return (
       <EmptyState
-        title="Plan not found"
-        body="It may have been deleted."
+        title={t("plan.notFound")}
+        body={t("plan.deleted")}
         action={
           <Link href="/" className="text-sm font-semibold text-brand-deep">
-            Back to plans
+            {t("plan.backToPlans")}
           </Link>
         }
       />
     );
   }
 
-  const taskMap = new Map(tasks.map((t) => [t.id, t]));
+  const taskMap = new Map(tasks.map((task) => [task.id, task]));
   const today = todayKey();
   const recentDue = logs
     .filter((l) => l.date <= today)
@@ -57,9 +65,16 @@ export default function PlanDetailPage() {
       Boolean(x),
     );
 
+  const typeLabel = PLAN_TYPE_PRESETS.includes(
+    plan.type as (typeof PLAN_TYPE_PRESETS)[number],
+  )
+    ? t(PLAN_TYPE_PRESET_KEY[plan.type as (typeof PLAN_TYPE_PRESETS)[number]])
+    : plan.type;
+  const arrow = dir === "rtl" ? "←" : "→";
+
   async function onDelete() {
     if (!plan) return;
-    if (!window.confirm(`Delete “${plan.title}” and all its history?`)) return;
+    if (!window.confirm(t("plan.deleteConfirm", { title: plan.title }))) return;
     await deletePlan(plan.id);
     router.push("/");
   }
@@ -74,16 +89,18 @@ export default function PlanDetailPage() {
                 className="pulse-dot inline-block h-2.5 w-2.5 rounded-full"
                 style={{ background: plan.color }}
               />
-              {plan.type} · {plan.status}
+              {typeLabel} · {t(PLAN_STATUS_KEY[plan.status])}
             </div>
             <h2 className="mt-1 font-display text-3xl text-ink">{plan.title}</h2>
             {plan.description ? (
               <p className="mt-2 max-w-2xl text-muted">{plan.description}</p>
             ) : null}
             <p className="mt-3 text-sm text-muted">
-              {plan.startDate}
-              {plan.endDate ? ` → ${plan.endDate}` : " → open-ended"} ·{" "}
-              {plan.schedule.kind} schedule
+              {fmtDate(plan.startDate)} {arrow}{" "}
+              {plan.endDate ? fmtDate(plan.endDate) : t("plan.openEnded")} ·{" "}
+              {t("plan.scheduleSuffix", {
+                kind: t(SCHEDULE_KIND_KEY[plan.schedule.kind]),
+              })}
             </p>
           </div>
           <ProgressRing percent={progress.percent} color={plan.color} size={80} />
@@ -95,23 +112,25 @@ export default function PlanDetailPage() {
           href={`/plans/${plan.id}/edit`}
           className="inline-flex items-center rounded-full border border-white/70 bg-white/80 px-4 py-2 text-sm font-semibold text-ink shadow-sm"
         >
-          Edit
+          {t("common.edit")}
         </Link>
         {plan.status === "active" ? (
           <Button variant="secondary" onClick={() => void setPlanStatus(plan.id, "paused")}>
-            Pause
+            {t("common.pause")}
           </Button>
         ) : null}
         {plan.status === "paused" || plan.status === "archived" ? (
-          <Button onClick={() => void setPlanStatus(plan.id, "active")}>Resume</Button>
+          <Button onClick={() => void setPlanStatus(plan.id, "active")}>
+            {t("common.resume")}
+          </Button>
         ) : null}
         {plan.status !== "archived" ? (
           <Button variant="secondary" onClick={() => void setPlanStatus(plan.id, "archived")}>
-            Archive
+            {t("common.archive")}
           </Button>
         ) : null}
         <Button variant="danger" onClick={() => void onDelete()}>
-          Delete
+          {t("common.delete")}
         </Button>
       </div>
 
@@ -123,9 +142,11 @@ export default function PlanDetailPage() {
       </div>
 
       <section className="space-y-3">
-        <h3 className="font-display text-xl text-ink">Recent activity</h3>
+        <h3 className="font-display text-xl text-ink">
+          {t("plan.recentActivity")}
+        </h3>
         {recentDue.length === 0 ? (
-          <p className="text-sm text-muted">No activity logged yet.</p>
+          <p className="text-sm text-muted">{t("plan.noActivity")}</p>
         ) : (
           recentDue.map(({ log, task }) => (
             <ActivityRow key={log.id} log={log} task={task} />

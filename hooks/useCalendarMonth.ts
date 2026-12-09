@@ -22,11 +22,11 @@ export interface DayCell {
   logs: ActivityLog[];
 }
 
-export function useCalendarMonth(anchor: Date) {
+export function useCalendarMonth(anchor: Date, weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0) {
   const monthStart = startOfMonth(anchor);
   const monthEnd = endOfMonth(anchor);
-  const gridStart = startOfWeek(monthStart);
-  const gridEnd = endOfWeek(monthEnd);
+  const gridStart = startOfWeek(monthStart, { weekStartsOn });
+  const gridEnd = endOfWeek(monthEnd, { weekStartsOn });
   const from = toDateKey(gridStart);
   const to = toDateKey(gridEnd);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import {
   downloadBackupJson,
   exportBackup,
@@ -10,6 +11,7 @@ import type { BackupPayload } from "@/lib/types";
 import { Button, Panel } from "./ui";
 
 export function BackupControls() {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +20,7 @@ export function BackupControls() {
     setError(null);
     const payload = await exportBackup();
     downloadBackupJson(payload);
-    setMessage("Backup downloaded.");
+    setMessage(t("backup.downloaded"));
   }
 
   async function onImport(file: File) {
@@ -28,23 +30,21 @@ export function BackupControls() {
       const text = await file.text();
       const payload = JSON.parse(text) as BackupPayload;
       await importBackup(payload);
-      setMessage("Backup imported. Refreshing…");
+      setMessage(t("backup.imported"));
       window.location.reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Import failed.");
+      setError(err instanceof Error ? err.message : t("backup.failed"));
     }
   }
 
   return (
     <Panel accent="#0284c7" className="border-dashed">
-      <h2 className="font-display text-lg text-ink">Backup</h2>
-      <p className="mt-1 text-sm text-muted">
-        Export or restore all plans, tasks, logs, and milestones as JSON.
-      </p>
+      <h2 className="font-display text-lg text-ink">{t("backup.title")}</h2>
+      <p className="mt-1 text-sm text-muted">{t("backup.subtitle")}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button onClick={() => void onExport()}>Export JSON</Button>
+        <Button onClick={() => void onExport()}>{t("backup.export")}</Button>
         <Button variant="secondary" onClick={() => inputRef.current?.click()}>
-          Import JSON
+          {t("backup.import")}
         </Button>
         <input
           ref={inputRef}

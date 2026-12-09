@@ -2,6 +2,7 @@
 
 import { Pause, Pencil, Play, Timer, X } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { cn } from "@/lib/cn";
 import {
@@ -11,14 +12,72 @@ import {
   resumeSession,
   startSession,
 } from "@/lib/services/sessionService";
-import { formatDuration } from "@/lib/sessions";
+import { hmsToSeconds, secondsToHms } from "@/lib/sessions";
 import type { ActivityLog } from "@/lib/types";
 import { Button } from "./ui";
 
-function parseMinutes(value: string): number | null {
-  const n = Number(value);
-  if (!value.trim() || !Number.isFinite(n) || n <= 0) return null;
-  return Math.round(n);
+interface HmsInput {
+  h: string;
+  m: string;
+  s: string;
+}
+
+const EMPTY_HMS: HmsInput = { h: "", m: "", s: "" };
+
+function toHmsInput(totalSeconds: number): HmsInput {
+  const { hours, minutes, seconds } = secondsToHms(totalSeconds);
+  return {
+    h: hours ? String(hours) : "",
+    m: minutes ? String(minutes) : "",
+    s: seconds ? String(seconds) : "",
+  };
+}
+
+/** Total seconds from an h/m/s group, or null when every field is empty. */
+function readHms(input: HmsInput): number | null {
+  if (!input.h.trim() && !input.m.trim() && !input.s.trim()) return null;
+  const num = (v: string) => (v.trim() ? Number(v) : 0);
+  const secs = hmsToSeconds(num(input.h), num(input.m), num(input.s));
+  return Number.isFinite(secs) ? secs : null;
+}
+
+/** Hour/minute/second input group for a duration. */
+function DurationFields({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: HmsInput;
+  onChange: (v: HmsInput) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useI18n();
+  const fields: Array<{ key: keyof HmsInput; unit: string; aria: string }> = [
+    { key: "h", unit: t("session.unitH"), aria: t("session.hours") },
+    { key: "m", unit: t("session.unitM"), aria: t("session.minutes") },
+    { key: "s", unit: t("session.unitS"), aria: t("session.seconds") },
+  ];
+  return (
+    <span className="inline-flex items-center gap-1">
+      {fields.map((f) => (
+        <span key={f.key} className="inline-flex items-center gap-0.5">
+          <input
+            type="number"
+            min={0}
+            inputMode="numeric"
+            value={value[f.key]}
+            onChange={(e) => onChange({ ...value, [f.key]: e.target.value })}
+            aria-label={f.aria}
+            disabled={disabled}
+            className="w-12 rounded-lg border border-line bg-white px-1.5 py-1.5 text-xs outline-none ring-brand focus:ring-2 disabled:opacity-50"
+          />
+          <span className="text-[10px] font-bold uppercase text-muted">
+            {f.unit}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export function SessionTimer({
@@ -37,13 +96,14 @@ export function SessionTimer({
   compact?: boolean;
   disabled?: boolean;
 }) {
+  const { t, localize, fmtDuration } = useI18n();
   const timer = useSessionTimer(log);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [targetInput, setTargetInput] = useState("");
+  const [targetInput, setTargetInput] = useState<HmsInput>(EMPTY_HMS);
   const [editing, setEditing] = useState(false);
-  const [editMinutes, setEditMinutes] = useState("");
-  const [editTarget, setEditTarget] = useState("");
+  const [editSpent, setEditSpent] = useState<HmsInput>(EMPTY_HMS);
+  const [editTarget, setEditTarget] = useState<HmsInput>(EMPTY_HMS);
 
   async function run(fn: () => Promise<unknown>) {
     if (busy) return;
@@ -52,7 +112,7 @@ export function SessionTimer({
     try {
       await fn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Timer update failed.");
+      setError(err instanceof Error ? err.message : t("session.error"));
     } finally {
       setBusy(false);
     }
@@ -67,7 +127,7 @@ export function SessionTimer({
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
         <Timer className="h-3.5 w-3.5" />
-        {formatDuration(log.elapsedSeconds ?? 0)}
+        {fmtDuration(log.elapsedSeconds ?? 0)}
       </span>
     );
   }
@@ -80,25 +140,25 @@ export function SessionTimer({
           variant="secondary"
           disabled={off}
           onClick={() =>
-            void run(() =>
-              startSession(planId, taskId, date, parseMinutes(targetInput)),
-            )
+            void run(() => {
+              const secs = readHms(targetInput);
+              return startSession(
+                planId,
+                taskId,
+                date,
+                secs != null ? secs / 60 : null,
+              );
+            })
           }
           className="!px-3 !py-1.5 !text-xs"
         >
           <Play className="h-3.5 w-3.5" />
-          Start timer
+          {t("session.start")}
         </Button>
-        <input
-          type="number"
-          min={1}
-          inputMode="numeric"
+        <DurationFields
           value={targetInput}
-          onChange={(e) => setTargetInput(e.target.value)}
-          placeholder="Target min"
-          aria-label="Optional target minutes"
+          onChange={setTargetInput}
           disabled={off}
-          className="w-24 rounded-lg border border-line bg-white px-2 py-1.5 text-xs outline-none ring-brand focus:ring-2 disabled:opacity-50"
         />
         {error ? <span className="text-xs font-semibold text-danger">{error}</span> : null}
       </div>
@@ -111,15 +171,24 @@ export function SessionTimer({
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-muted">
           <Timer className={cn("h-3.5 w-3.5", timer.running && "text-emerald-600")} />
           <span className={cn("font-display tabular-nums text-ink", compact ? "text-sm" : "text-base")}>
-            {timer.display}
+            {localize(timer.display)}
           </span>
           {timer.running ? (
-            <span className="text-[10px] font-bold uppercase text-emerald-600">running</span>
+            <span className="text-[10px] font-bold uppercase text-emerald-600">
+              {t("session.running")}
+            </span>
           ) : (
-            <span className="text-[10px] font-bold uppercase text-amber-600">paused</span>
+            <span className="text-[10px] font-bold uppercase text-amber-600">
+              {t("session.paused")}
+            </span>
           )}
           {log?.targetMinutes ? (
-            <span className="text-muted">/ {log.targetMinutes} min goal</span>
+            <span className="text-muted">
+              /{" "}
+              {t("session.goal", {
+                duration: fmtDuration(log.targetMinutes * 60),
+              })}
+            </span>
           ) : null}
         </span>
 
@@ -132,7 +201,7 @@ export function SessionTimer({
               className="!px-2.5 !py-1 !text-xs"
             >
               <Pause className="h-3 w-3" />
-              Pause
+              {t("session.pause")}
             </Button>
           ) : (
             <Button
@@ -142,7 +211,7 @@ export function SessionTimer({
               className="!px-2.5 !py-1 !text-xs"
             >
               <Play className="h-3 w-3" />
-              Resume
+              {t("session.resume")}
             </Button>
           )}
           <Button
@@ -151,14 +220,18 @@ export function SessionTimer({
             onClick={() => {
               setEditing((v) => !v);
               if (log) {
-                setEditMinutes(String(Math.round(timer.elapsedSeconds / 60)));
-                setEditTarget(log.targetMinutes ? String(log.targetMinutes) : "");
+                setEditSpent(toHmsInput(timer.elapsedSeconds));
+                setEditTarget(
+                  log.targetMinutes
+                    ? toHmsInput(log.targetMinutes * 60)
+                    : EMPTY_HMS,
+                );
               }
             }}
             className="!px-2.5 !py-1 !text-xs"
           >
             <Pencil className="h-3 w-3" />
-            Edit
+            {t("session.edit")}
           </Button>
           <Button
             variant="ghost"
@@ -167,7 +240,7 @@ export function SessionTimer({
             className="!px-2.5 !py-1 !text-xs text-danger"
           >
             <X className="h-3 w-3" />
-            Cancel
+            {t("session.cancel")}
           </Button>
         </span>
       </div>
@@ -185,46 +258,44 @@ export function SessionTimer({
       ) : null}
 
       {editing ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <input
-            type="number"
-            min={0}
-            inputMode="numeric"
-            value={editMinutes}
-            onChange={(e) => setEditMinutes(e.target.value)}
-            aria-label="Minutes spent"
-            className="w-24 rounded-lg border border-line bg-white px-2 py-1.5 text-xs outline-none ring-brand focus:ring-2"
-          />
-          <span className="text-[10px] font-bold uppercase text-muted">min spent</span>
-          <input
-            type="number"
-            min={1}
-            inputMode="numeric"
-            value={editTarget}
-            onChange={(e) => setEditTarget(e.target.value)}
-            placeholder="Target"
-            aria-label="Target minutes"
-            className="w-20 rounded-lg border border-line bg-white px-2 py-1.5 text-xs outline-none ring-brand focus:ring-2"
-          />
-          <span className="text-[10px] font-bold uppercase text-muted">target</span>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="inline-flex items-center gap-1.5">
+            <DurationFields
+              value={editSpent}
+              onChange={setEditSpent}
+              disabled={off}
+            />
+            <span className="text-[10px] font-bold uppercase text-muted">
+              {t("session.spent")}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <DurationFields
+              value={editTarget}
+              onChange={setEditTarget}
+              disabled={off}
+            />
+            <span className="text-[10px] font-bold uppercase text-muted">
+              {t("session.target")}
+            </span>
+          </span>
           <Button
             variant="primary"
             disabled={off}
             onClick={() =>
               void run(async () => {
-                const minutes = parseMinutes(editMinutes);
+                const targetSecs = readHms(editTarget);
                 await editSession(log!.id, {
-                  elapsedSeconds: (minutes ?? 0) * 60,
-                  targetMinutes: editTarget.trim()
-                    ? parseMinutes(editTarget)
-                    : null,
+                  elapsedSeconds: readHms(editSpent) ?? 0,
+                  targetMinutes:
+                    targetSecs != null ? targetSecs / 60 : null,
                 });
                 setEditing(false);
               })
             }
             className="!px-3 !py-1 !text-xs"
           >
-            Save
+            {t("session.save")}
           </Button>
         </div>
       ) : null}

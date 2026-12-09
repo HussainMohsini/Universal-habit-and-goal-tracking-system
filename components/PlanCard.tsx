@@ -2,16 +2,24 @@
 
 import Link from "next/link";
 import type { PlanWithProgress } from "@/hooks/useLivePlans";
+import {
+  PLAN_STATUS_KEY,
+  PLAN_TYPE_PRESET_KEY,
+  SCHEDULE_KIND_KEY,
+  useI18n,
+} from "@/lib/i18n";
+import { PLAN_TYPE_PRESETS } from "@/lib/types";
 import { HoverLift, StaggerItem } from "./motion";
 import { ProgressRing } from "./ProgressRing";
 
-const statusLabel: Record<string, string> = {
-  active: "Active",
-  paused: "Paused",
-  archived: "Archived",
-};
-
 export function PlanCard({ plan }: { plan: PlanWithProgress }) {
+  const { t, fmtNum, fmtDate } = useI18n();
+  const typeLabel = PLAN_TYPE_PRESETS.includes(
+    plan.type as (typeof PLAN_TYPE_PRESETS)[number],
+  )
+    ? t(PLAN_TYPE_PRESET_KEY[plan.type as (typeof PLAN_TYPE_PRESETS)[number]])
+    : plan.type;
+
   return (
     <StaggerItem>
       <HoverLift>
@@ -26,11 +34,11 @@ export function PlanCard({ plan }: { plan: PlanWithProgress }) {
             }}
           />
           <div
-            className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-35 blur-2xl transition group-hover:opacity-55"
+            className="pointer-events-none absolute -end-8 -top-8 h-32 w-32 rounded-full opacity-35 blur-2xl transition group-hover:opacity-55"
             style={{ background: plan.color }}
           />
           <div
-            className="pointer-events-none absolute -bottom-10 -left-6 h-24 w-24 rounded-full opacity-20 blur-2xl"
+            className="pointer-events-none absolute -bottom-10 -start-6 h-24 w-24 rounded-full opacity-20 blur-2xl"
             style={{ background: "#f97316" }}
           />
 
@@ -42,7 +50,7 @@ export function PlanCard({ plan }: { plan: PlanWithProgress }) {
                   style={{ background: plan.color }}
                 />
                 <span className="rounded-full bg-slate-900/5 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                  {plan.type}
+                  {typeLabel}
                 </span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
@@ -53,7 +61,7 @@ export function PlanCard({ plan }: { plan: PlanWithProgress }) {
                         : "bg-slate-100 text-slate-600"
                   }`}
                 >
-                  {statusLabel[plan.status]}
+                  {t(PLAN_STATUS_KEY[plan.status])}
                 </span>
               </div>
               <h2 className="font-display text-xl text-ink transition group-hover:text-brand-deep">
@@ -68,11 +76,15 @@ export function PlanCard({ plan }: { plan: PlanWithProgress }) {
               <div className="mt-4">
                 <div className="mb-1 flex justify-between text-[11px] font-semibold text-muted">
                   <span>
-                    {plan.taskCount} task{plan.taskCount === 1 ? "" : "s"} ·{" "}
-                    {plan.schedule.kind}
+                    {t(plan.taskCount === 1 ? "plan.taskOne" : "plan.taskMany", {
+                      count: fmtNum(plan.taskCount),
+                    })}{" "}
+                    · {t(SCHEDULE_KIND_KEY[plan.schedule.kind])}
                   </span>
                   <span>
-                    {plan.endDate ? `ends ${plan.endDate}` : "open-ended"}
+                    {plan.endDate
+                      ? t("plan.ends", { date: fmtDate(plan.endDate) })
+                      : t("plan.openEnded")}
                   </span>
                 </div>
                 <div className="progress-track">

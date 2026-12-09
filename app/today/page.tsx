@@ -4,8 +4,10 @@ import { ActivityRow } from "@/components/ActivityRow";
 import { PageMotion, Stagger, StaggerItem } from "@/components/motion";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { useToday } from "@/hooks/useToday";
+import { useI18n } from "@/lib/i18n";
 
 export default function TodayPage() {
+  const { t, fmtNum, fmtDate } = useI18n();
   const { items, today, loading } = useToday();
   const due = items.filter((i) => i.log.status === "pending" || i.log.status === "overdue");
   const done = items.filter((i) => i.log.status === "completed").length;
@@ -14,11 +16,14 @@ export default function TodayPage() {
     <PageMotion className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionTitle
-          title="Today"
-          subtitle={`Due and overdue across active plans · ${today}`}
+          title={t("today.title")}
+          subtitle={`${t("today.subtitle")} · ${fmtDate(today)}`}
         />
         <div className="rounded-2xl bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-rose-200/60">
-          {done}/{items.length || 0} done
+          {t("today.doneCount", {
+            done: fmtNum(done),
+            total: fmtNum(items.length || 0),
+          })}
         </div>
       </div>
 
@@ -30,8 +35,8 @@ export default function TodayPage() {
         </div>
       ) : items.length === 0 ? (
         <EmptyState
-          title="You're clear"
-          body="Nothing due today. Enjoy the slack — or create a plan."
+          title={t("today.emptyTitle")}
+          body={t("today.emptyBody")}
           emojiTone="lime"
         />
       ) : (
@@ -39,7 +44,7 @@ export default function TodayPage() {
           {due.length > 0 ? (
             <StaggerItem>
               <p className="text-xs font-bold uppercase tracking-wide text-accent-coral">
-                Needs attention ({due.length})
+                {t("today.needsAttention", { count: fmtNum(due.length) })}
               </p>
             </StaggerItem>
           ) : null}
